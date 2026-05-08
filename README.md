@@ -1,46 +1,30 @@
 # Subaward Parser
 
-This is a small .NET 10 console app for reading the attached subaward budget spreadsheets.
+In this project I built a small .NET console application that reads the sample Excel budget files and finds the subaward information from them.
 
-It prints the subrecipients found in each file, then prints a combined total by subrecipient.
+The app starts by reading all `.xlsx` files from the `Data` folder. For each spreadsheet, it opens the workbook and checks each worksheet. I used ClosedXML because it makes it easier to read Excel files in C# without manually parsing the file.
 
-## Requirements
+My main logic is in `ExcelReader`. First, I find the `Other Direct Costs` section because the subaward rows are listed under that part of the budget. After that, I go row by row and look for rows that start with `Subaward:`.
 
-- .NET 10 SDK
+Some files have the subrecipient name in the same cell, like `Subaward: Mayo`. Other files have `Subaward:` in one cell and the name in the next cell. I handled both cases.
 
-## Run the App
+For the amount, I read the total amount column for that row. If the next row is `Exempt Subaward Costs (>$25k)`, I add that amount too because it is still part of the same subaward total.
 
-From the repository root:
+After reading all files, the app prints two things:
+
+- the subrecipients found in each file
+- the combined total for each subrecipient across all files
+
+I also added a unit test for the first sample spreadsheet. The test checks that `Indiana`, `Mayo`, `Purdue`, and `Florida` are found in `SubawardBudgetExample1.xlsx`.
+
+To run the app:
 
 ```bash
 dotnet run
 ```
 
-The app reads Excel files from the `Data` folder by default. A different folder can also be passed in:
-
-```bash
-dotnet run -- /path/to/spreadsheet-folder
-```
-
-## Run the Tests
+To run the test:
 
 ```bash
 dotnet test tests/SubawardParser.Tests/SubawardParser.Tests.csproj
 ```
-
-## Notes
-
-- The parser looks for the `Other Direct Costs` section.
-- It reads rows that start with `Subaward:`.
-- The subrecipient name can be in the same cell as `Subaward:` or in the next cell to the right.
-- I included the following `Exempt Subaward Costs (>$25k)` row in the subaward total when it appears right under a subaward row.
-- If a subaward row has an amount but no name, I skip it because there is no subrecipient name to group by.
-
-For the cost share example, I include the columns under the `Total` heading. If this were a production request, I would confirm whether cost share should be included with sponsor costs or shown separately.
-
-## Questions I Would Ask in Real Work
-
-- Should cost-share amounts be included, reported separately, or excluded?
-- If a subaward row has no name but has an amount, should it be flagged as a data-quality issue instead of skipped?
-- Can one workbook contain multiple budget tabs that should all be reported?
-- Are there other versions of this template that should be added to the tests?
